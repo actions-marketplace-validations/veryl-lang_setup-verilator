@@ -28,12 +28,14 @@ async function setup() {
 
       // Extract the tarball/zipball onto host runner
       const extract = download.url.endsWith('.zip') ? tc.extractZip : tc.extractTar;
-      const pathToCLI = await extract(pathToTarball);
+      const pathToExtracted = await extract(pathToTarball);
+      const pathToCLI = await tc.cacheDir(pathToExtracted, 'verilator', version);
 
       // Expose the tool by adding it to the PATH
       core.addPath(path.join(pathToCLI, download.binPath));
 
-      if ((image === 'ubuntu-22.04') || (image === 'ubuntu-24.04')) {
+      // mold is not packaged before Ubuntu 22.04
+      if (parseFloat(image.replace('ubuntu-', '')) >= 22.04) {
         await exec.exec('sudo apt-get install -y ccache mold');
       }
     }
